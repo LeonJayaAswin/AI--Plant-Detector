@@ -1,0 +1,56 @@
+--------- beginning of main
+--------- beginning of system
+ready true engine com.reecedunn.espeak
+started 2-0
+en voice Voice[Name: en-gb-x-rp, locale: en_GB_rp, quality: 300, latency: 100, requiresNetwork: false, features: []]
+en playback done 2-0
+started en
+started en
+en synthesis done en bytes 766306
+en peak 21116
+started 3-1
+ta voice Voice[Name: ta, locale: ta, quality: 300, latency: 100, requiresNetwork: false, features: []]
+ta playback done 3-1
+started ta
+started ta
+ta synthesis done ta bytes 843218
+ta peak 25992
+started 4-2
+te voice Voice[Name: te, locale: te, quality: 300, latency: 100, requiresNetwork: false, features: []]
+te playback done 4-2
+started te
+started te
+te synthesis done te bytes 920826
+te peak 24199
+started 5-3
+hi voice Voice[Name: hi, locale: hi, quality: 300, latency: 100, requiresNetwork: false, features: []]
+hi playback done 5-3
+started hi
+started hi
+hi synthesis done hi bytes 870428
+hi peak 26169
+Aloe vera.jpg = Aloe vera
+Bellis perennis.jpg = Bellis perennis
+Helianthus annuus.jpg = Helianthus annuus
+Hibiscus rosa-sinensis.jpg = Hibiscus rosa-sinensis
+Mangifera indica.jpg = Mangifera indica
+Taraxacum officinale.jpg = retry
+aloenight0.jpg = retry
+dandeliondead0.jpg = retry
+dandelionnight0.jpg = Taraxacum officinale
+dandelionnight2.jpg = Taraxacum officinale
+dead0.jpg = Helianthus annuus
+dead1.jpg = retry
+dead2.jpg = retry
+dead3.jpg = retry
+dead4.jpg = retry
+inti0.jpg = retry
+inti1.jpg = retry
+inti2.jpg = retry
+inti3.jpg = retry
+night.jpg = retry
+nightHibiscus0.jpg = Hibiscus rosa-sinensis
+Online en Mangifera indica
+Online ta இந்திய மா
+Online te భారతీయ మామిడి
+Online hi भारतीय आम
