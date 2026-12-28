@@ -1,0 +1,27 @@
+--------- beginning of system
+--------- beginning of main
+Aloe vera.jpg = Aloe | BioCLIP 2 · Species uncertain | compare Aloe vera
+Bellis perennis.jpg = Bellis | BioCLIP 2 · Species uncertain | compare Bellis perennis
+Helianthus annuus.jpg = Helianthus annuus | Both models agree
+Hibiscus rosa-sinensis.jpg = Hibiscus rosa-sinensis | Both models agree
+Mangifera indica.jpg = Mangifera indica | Both models agree
+Taraxacum officinale.jpg = Taraxacum | BioCLIP 2 · Species uncertain | compare Taraxacum officinale
+aloenight0.jpg = retry
+dandeliondead0.jpg = Asteraceae | BioCLIP 2 · Species uncertain
+dandelionnight0.jpg = Taraxacum | BioCLIP 2 · Species uncertain | compare Taraxacum officinale
+dandelionnight2.jpg = Taraxacum | BioCLIP 2 · Species uncertain | compare Taraxacum officinale
+dead0.jpg = Helianthus annuus | Both models agree
+dead1.jpg = retry
+dead2.jpg = Asteraceae | BioCLIP 2 · Species uncertain
+dead3.jpg = retry
+dead4.jpg = Asteraceae | BioCLIP 2 · Species uncertain
+inti0.jpg = Helianthus annuus | BioCLIP 2 · Online
+inti1.jpg = retry
+inti2.jpg = retry
+inti3.jpg = retry
+night.jpg = Asteraceae | BioCLIP 2 · Species uncertain
+nightHibiscus0.jpg = Hibiscus | BioCLIP 2 · Species uncertain | compare Hibiscus rosa-sinensis
+Online en Mangifera indica
+Online ta இந்திய மா
+Online te భారతీయ మామిడి
+Online hi भारतीय आम

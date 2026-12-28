@@ -1,16 +1,22 @@
-# LeafLens 1.3 for Android 9+
+# LeafLens 1.5 for Android 9+
 
-Install LeafLens.apk and tap Take a photo or Choose from gallery. Centre one plant, check the preview and tap Identify plant. No account, API key or model download is needed. This is a debug-signed personal build.
+Install LeafLens.apk and tap Take a photo or Choose from gallery. Tap the plant in the preview to zoom if needed, then choose Identify online or Scan on this phone. No account, API key or model download is needed. This is a debug-signed personal build.
 
-The on-device classifier compares three centre crops and nine overlapping tiles at several exposures, with channel correction and mirror checks, with 2,101 plant labels and a non-plant class. It can misidentify unsupported species and non-plants. The score and margin filters are heuristic. For dried plants include remaining leaves and flowers. At night use a lamp or flash. Brightening cannot recover missing detail.
+**Identify online** sends a resized JPEG, stripped of original file metadata, to the public [Imageomics BioCLIP 2 demo on Hugging Face](https://huggingface.co/spaces/imageomics/bioclip-2-demo). Avoid photos containing faces or private details. This is an external service, and its operators may process or retain uploaded images. Cancel stops waiting and cannot recall a photo already sent. The free endpoint worked without a key in the tests, but availability, limits and response times depend on the host.
 
-After a scan LeafLens automatically loads an online Wikipedia introduction for the selected language when available. Requests disclose the botanical name, language and normal connection metadata to Wikimedia. Photos stay on the phone. Wikipedia article text is credited in the app and licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Article availability and quality vary by language.
+The app cross-checks the prediction with a local model. Ambiguous photos can trigger a second online request using a closer view with lifted shadows. When only the group is clear, the result identifies the possible genus or family. If a local species suggestion shares the genus, use Compare to inspect it. If the service is down, the phone model can still try the photo. These are suggestions, not verified determinations.
 
-Each of the 2,101 plant labels has a built-in profile in English, Tamil, Telugu and Hindi. Profiles use localized templates with scientific names retained. They give family, growth form, biome and up to five native regions where available, plus identification notes. A scientific synonym may appear in the profile. Fourteen moss, liverwort and algae labels have shorter group descriptions. Profiles are generated from records and editorial notes, without individual botanical or translation review.
+**Scan on this phone** keeps the image on the device. The on-device classifier compares three centre crops and nine overlapping tiles at several exposures, with channel correction and mirror checks, with 2,101 plant labels and a non-plant class. It can misidentify unsupported species and non-plants. The score and margin filters are heuristic. For dried plants include remaining leaves and flowers. At night use a lamp or flash. Brightening cannot recover missing detail.
+
+After a scan LeafLens automatically loads an online Wikipedia introduction for the selected language when available. Requests disclose the botanical name, language and normal connection metadata to Wikimedia. Wikipedia article text is credited in the app and licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Article availability and quality vary by language.
+
+Each of the 2,101 local plant labels has a built-in profile in English, Tamil, Telugu and Hindi. Profiles use localized templates with scientific names retained. They give family, growth form, biome and up to five native regions where available, plus identification notes. A scientific synonym may appear in the profile. Fourteen moss, liverwort and algae labels have shorter group descriptions. Profiles are generated from records and editorial notes, without individual botanical or translation review.
+
+For online matches outside the built-in set, a short localized family or group note and any available Wikipedia introduction are shown.
 
 Listen uses the selected Android text-to-speech engine. Install the required voices through Android settings if needed. The system speech engine may process text online. [eSpeak NG](https://github.com/espeak-ng/espeak-ng/releases/tag/1.52.0) was used for emulator tests and is not bundled.
 
-Chat uses local keyword matching for water, light, dry or yellow leaves and the current result. It does not use a generative service. Photos and chat stay local. Home clears the current result and chat.
+Chat uses local keyword matching for water, light, dry or yellow leaves and the current result. It does not use a generative service. Chat stays local. Home clears the current result and chat.
 
 ## Build and sources
 
@@ -22,7 +28,23 @@ Run ./build.ps1 in PowerShell with JDK 17 on PATH. Use ANDROID_HOME with platfor
 
 * Royal Botanic Gardens, Kew. [World Checklist of Vascular Plants](https://sftp.kew.org/pub/data-repositories/WCVP/), June 2026 download. Adapted under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). The build includes selected fields and regional summaries translated into four languages. To regenerate, put wcvp.zip in build/qa, then run python tools/profiles.py followed by python tools/describe.py. Names use accepted records where available, with spelling normalization and species-level fallbacks for some infraspecific labels.
 
-## Android verification
+## Online verification
+
+The online test requires connectivity and sends the public Wikimedia fixtures to BioCLIP. Run the instrumentation procedure below with `-e mode online` before the test component. The log records the displayed result and whether the phone model and BioCLIP agree. The photo set is small and was used for development.
+
+See [version 1.5 test log](tests/online-results.txt). Android 9 x86_64, live BioCLIP 2 requests without credentials. Species and broader suggestions are separate counts. A comparison button is not a species determination.
+
+| Input | Species | Genus or family | Retry |
+|---|---:|---:|---:|
+| Ordinary plant photos | 3 | 2 | 0 |
+| Nighttime photos | 1 | 4 | 1 |
+| Dried plant photos | 1 | 3 | 2 |
+| Illustration | 0 | 1 | 0 |
+| Unrelated photos | 0 | 0 | 3 |
+
+The night and dried sunflower close-ups also passed the gallery UI flow. Results from the public endpoint can vary. This run checked gallery selection and recognition, not physical camera hardware. Prior speech results below refer to the earlier build.
+
+## Version 1.3 Android verification
 
 Tested with an Android 9 Google APIs x86_64 virtual device and eSpeak NG 1.52.0. The development set uses Wikimedia file titles as references. It is small, includes several landscape shots and was used to tune the filters. Results do not predict general accuracy. Dry or dormant appearance alone cannot confirm death.
 

@@ -9,27 +9,25 @@ import java.util.concurrent.*;
 import java.io.*;
 
 public class Check extends Instrumentation {
-    String mode;
-    public void onCreate(Bundle b){mode=b.getString("mode","all");start();}
+    String mode,only;
+    public void onCreate(Bundle b){mode=b.getString("mode","all");only=b.getString("only","");start();}
     void log(String s){android.util.Log.i("LeafCheck",s);}
     public void onStart(){
         Bundle result=new Bundle();
         try{
             if(!mode.equals("photos")&&!mode.equals("online"))speech();
             if(!mode.equals("speech")){
-                for(String file:getContext().getAssets().list("")){ if(!file.endsWith(".jpg"))continue;
+                for(String file:getContext().getAssets().list("")){ if(!file.endsWith(".jpg")||(!only.isEmpty()&&!file.matches(only)))continue;
                     try(InputStream in=getContext().getAssets().open(file)){
                         Bitmap photo=BitmapFactory.decodeStream(in);
                         if(mode.equals("online")){
                             Thread.sleep(1800);
                             try{
-                                org.json.JSONObject output=Online.predict(photo);
-                                org.json.JSONArray ranks=output.getJSONArray("confidences");
-                                log(file+" top "+ranks.getJSONObject(0)+" second "+ranks.getJSONObject(1));
-                                String[] prediction=Online.interpret(getTargetContext().getAssets(),output);
-                                log(file+" = "+prediction[0]+" online");
-                                continue;
-                            }catch(Exception ex){log(file+" fallback "+ex);}
+                                Online.Result match=Online.identify(getTargetContext().getAssets(),photo);
+                                log(file+" = "+match.values[0]+" | "+match.source+(match.candidate==null?"":" | compare "+match.candidate[0]));
+                            }catch(IllegalArgumentException e){log(file+" = retry");}
+                            catch(Exception ex){log(file+" = network error "+ex);}
+                            continue;
                         }
                         String[] values=AI.identify(getTargetContext().getAssets(),photo);
                         log(file+" = "+values[0]);

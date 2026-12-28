@@ -32,6 +32,7 @@ class AI {
             // Require agreement across different crops, not just exposures of one crop.
             // Three central crops plus a 3 x 3 grid. Each crop casts at most one vote per label.
             for(int pass=0;pass<12;pass++){
+                if(Thread.currentThread().isInterrupted())throw new InterruptedIOException();
                 int percent=pass==0?100:pass==1?60:pass==2?40:55;
                 int x=pass<3?1:(pass-3)%3,y=pass<3?1:(pass-3)/3%3;
                 int side=Math.max(1,Math.min(photo.getWidth(),photo.getHeight())*percent/100);
@@ -83,18 +84,16 @@ class AI {
                     }
                 }
             }
+            // A subject may fill just one corner. Rank by support, not position.
             for(int i=0;i<count;i++){
-                if(Integer.bitCount(views[i])>=4 && peaks[i]>=140 && peaks[i]>strongest){
-                    best=i;
-                    strongest=peaks[i];
-                }
+                int support=Integer.bitCount(views[i]);
+                int stable=Integer.bitCount(views[i]&reflected[i]);
+                if(support<2 || stable<1 || peaks[i]<110)continue;
+                int strength=peaks[i]+12*support+8*stable;
+                if(strength>strongest){best=i;strongest=strength;}
             }
-            // Reject an unstable winner instead of promoting a weaker alternative.
             if(best<0||best==count-1)throw new IllegalArgumentException();
-            int consistent=views[best]&reflected[best];
-            int outerRows=(7<<3)|(7<<9);
-            if(Integer.bitCount(consistent)<2 || (consistent&7)==0 || (views[best]&outerRows)==0)
-                throw new IllegalArgumentException();
+            if(Integer.bitCount(views[best])<4 && peaks[best]<180)throw new IllegalArgumentException();
         }
         try(BufferedReader names=new BufferedReader(new InputStreamReader(assets.open("profiles.tsv"),"UTF-8"))){
             for(int i=0;i<best;i++)names.readLine();
@@ -111,8 +110,13 @@ class AI {
         for(int i=0;i<4;i++)values[i+2]=(detail==null?"":detail[i+2]+"\n\n")+fields[i+1];
         return values;
     }
-    private static String[] extra(String name){
+    static String[] extra(String name){
         switch(name){
+            case "Epipremnum aureum":return new String[]{name,"Golden pothos · Money plant",
+                "Golden pothos is a climbing vine in the arum family. Young leaves are usually heart-shaped, often with yellow or pale green markings. Look for small aerial roots at the joints. Brown leaves can remain on a living vine. Check the green nodes for new growth.",
+                "மணி பிளான்ட் ஒரு ஏறுகொடி. இளம் இலைகள் இதய வடிவில் இருக்கும். மஞ்சள் அல்லது இளம்பச்சைத் திட்டுகள் இருக்கலாம். தண்டின் கணுக்களில் சிறிய வேர்கள் தோன்றும். இலைகள் காய்ந்தாலும் கொடி உயிருடன் இருக்கலாம். பச்சைக் கணுக்களில் தளிர்கள் உள்ளனவா பாருங்கள்.",
+                "మనీ ప్లాంట్ పైకి ఎక్కే తీగ. లేత ఆకులు గుండె ఆకారంలో ఉండి పసుపు లేదా లేత ఆకుపచ్చ మచ్చలు కనిపించవచ్చు. కణుపుల వద్ద చిన్న వేర్లు వస్తాయి. ఆకులు ఎండినా తీగ బతికే ఉండవచ్చు. పచ్చని కణుపుల వద్ద కొత్త చిగుళ్లు చూడండి.",
+                "मनी प्लांट एक चढ़ने वाली बेल है। नई पत्तियाँ दिल के आकार की होती हैं। उन पर पीले या हल्के हरे धब्बे हो सकते हैं। गाँठों पर छोटी जड़ें निकलती हैं। सूखी पत्तियों के बावजूद बेल जीवित हो सकती है। हरी गाँठों पर नई कोंपलें देखें।"};
             case "Bellis perennis":return new String[]{name,"Common daisy","A low-growing plant with a yellow centre surrounded by white or pink rays. Its leaves form a rosette close to the ground.",
                 "டெய்சி தரைக்கு அருகே வளரும். மஞ்சள் நிற மையத்தைச் சுற்றி வெள்ளை அல்லது இளஞ்சிவப்பு இதழ்கள் இருக்கும்.",
                 "డైసీ నేలకు దగ్గరగా పెరుగుతుంది. పసుపు మధ్య భాగం చుట్టూ తెలుపు లేదా గులాబీ రంగు రేకులు ఉంటాయి.",

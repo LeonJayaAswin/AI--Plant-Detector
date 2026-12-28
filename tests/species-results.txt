@@ -1,0 +1,40 @@
+--------- beginning of main
+--------- beginning of system
+Aloe vera.jpg = Aloe vera | Possible species · Verify leaf details | compare Aloe wickensii
+Azadirachta indica.jpg = retry
+Bellis perennis.jpg = Bellis sylvestris | Likely species · Two views agree
+Bougainvillea glabra.jpg = Bougainvillea glabra | BioCLIP 2 · Online
+Catharanthus roseus.jpg = Catharanthus roseus | Both models agree
+Cocos nucifera.jpg = Cocos edulis | Likely species · Two views agree
+Dracaena trifasciata.jpg = Dracaena trifasciata | BioCLIP 2 · Online
+Epipremnum aureum.jpg = Epipremnum aureum | BioCLIP 2 · Online
+Ficus elastica.jpg = Ficus elastica | BioCLIP 2 · Online
+Helianthus annuus.jpg = Helianthus annuus | Both models agree
+Hibiscus rosa-sinensis.jpg = Hibiscus rosa-sinensis | Both models agree
+Mangifera indica.jpg = Mangifera indica | Both models agree
+Monstera deliciosa.jpg = Monstera deliciosa | Phone and close view agree
+Ocimum tenuiflorum.jpg = Ocimum tenuiflorum | BioCLIP 2 · Online
+Rosa chinensis.jpg = Rosa chinensis | Possible species · Check both matches | compare Rosa damascena
+Taraxacum officinale.jpg = Taraxacum officinale | Possible species · Verify leaf details | compare Taraxacum index
+aloenight0.jpg = retry
+dandeliondead0.jpg = Tragopogon dubius | Likely species · Two views agree
+dandelionnight0.jpg = Taraxacum officinale | Possible species · Verify leaf details | compare Taraxacum vulgare
+dandelionnight2.jpg = Taraxacum officinale | Phone and close view agree
+dead0.jpg = Helianthus annuus | Both models agree
+dead1.jpg = retry
+dead2.jpg = retry
+dead3.jpg = retry
+dead4.jpg = retry
+extra-bracken.jpg = retry
+extra-lavender.jpg = retry
+extra-rose.jpg = Rosa chinensis | Likely species · Two views agree
+inti0.jpg = Helianthus annuus | BioCLIP 2 · Online
+inti1.jpg = retry
+inti2.jpg = retry
+inti3.jpg = retry
+night.jpg = Tithonia rotundifolia | Likely species · Two views agree
+nightHibiscus0.jpg = Hibiscus archeri | Likely species · Two views agree
+Online en Mangifera indica
+Online ta இந்திய மா
+Online te భారతీయ మామిడి
+Online hi भारतीय आम

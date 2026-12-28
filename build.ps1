@@ -10,7 +10,7 @@ function Invoke-BuildStep($tool) {
 }
 New-Item -ItemType Directory -Force build/classes | Out-Null
 Invoke-BuildStep "$b\aapt2.exe" compile --dir res -o build/res.zip
-Invoke-BuildStep "$b\aapt2.exe" link -I $jar --manifest AndroidManifest.xml --min-sdk-version 28 --target-sdk-version 36 -A assets --version-code 5 --version-name 1.4 --java build -o build/base.apk build/res.zip
+Invoke-BuildStep "$b\aapt2.exe" link -I $jar --manifest AndroidManifest.xml --min-sdk-version 28 --target-sdk-version 36 -A assets --version-code 7 --version-name 1.6 --java build -o build/base.apk build/res.zip
 Invoke-BuildStep javac -encoding UTF-8 --release 11 -classpath "$jar;libs/*" -d build/classes build/garden/leaflens/R.java (Get-ChildItem src/*.java).FullName
 Invoke-BuildStep jar cf build/classes.jar -C build/classes .
 Invoke-BuildStep "$b\d8.bat" --lib $jar --min-api 28 --output build build/classes.jar libs/tensorflow-lite.jar libs/tensorflow-lite-api.jar

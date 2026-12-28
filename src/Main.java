@@ -24,7 +24,8 @@ public class Main extends Activity {
     int lang,version;
     String page="home",draft="";
     Bitmap original,photo;
-    String[] result;
+    String[] result,candidate;
+    Bitmap selection;
     final Map<String,String[]> articles=new HashMap<>();
     ArrayList<String> messages=new ArrayList<>();
     ScrollView scroll;
@@ -106,15 +107,16 @@ public class Main extends Activity {
         add(b,-2,12);
         return b;
     }
-    void picture(int height){
+    ImageView picture(int height){
         ImageView image=new ImageView(this);
         if(photo==null)image.setImageResource(R.drawable.leaf);
         else {image.setImageBitmap(photo);image.setContentDescription("Your plant photo");}
         image.setScaleType(ImageView.ScaleType.FIT_CENTER);
         add(image,dp(height),18);
+        return image;
     }
     void home(){
-        original=photo=null;result=null;bright=false;draft="";messages.clear();
+        original=photo=selection=null;result=candidate=null;bright=false;draft="";messages.clear();
         screen("home");
         text("LeafLens",24,green).setGravity(Gravity.CENTER);
         picture(128);
@@ -156,7 +158,8 @@ public class Main extends Activity {
                 decoder.setTargetSize(Math.max(1,(int)(w*scale)),Math.max(1,(int)(h*scale)));
                 decoder.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE);
             });
-            photo=original;
+            photo=selection=original;
+            bright=false;
             review();
         }catch(Exception e){alert("Could not open this photo. Try another one.");}
         finally{Photo.file(this).delete();}
@@ -164,22 +167,44 @@ public class Main extends Activity {
     void review(){
         screen("review");
         title("Check your photo");
-        picture(175);
-        note("At night, use flash or a lamp. For a dry plant, include the stem and any remaining leaves.");
+        ImageView preview=picture(175);
+        preview.setOnTouchListener((v,event)->{
+            if(event.getAction()==MotionEvent.ACTION_UP){
+                Matrix inverse=new Matrix();
+                if(!preview.getImageMatrix().invert(inverse))return true;
+                float[] point={event.getX(),event.getY()};
+                inverse.mapPoints(point);
+                int w=selection.getWidth(),h=selection.getHeight();
+                int side=Math.min(w,h)/2;
+                if(side<100||point[0]<0||point[1]<0||point[0]>=w||point[1]>=h)return true;
+                int x=Math.min(w-side,Math.max(0,(int)point[0]-side/2));
+                int y=Math.min(h-side,Math.max(0,(int)point[1]-side/2));
+                selection=photo=Bitmap.createBitmap(selection,x,y,side,side);
+                bright=false;
+                review();
+            }
+            return true;
+        });
+        if(selection!=original)button("Restore full photo",false,()->{
+            photo=selection=original;
+            bright=false;
+            review();
+        });
+        note("Online scan shares this photo with BioCLIP 2 on Hugging Face. Avoid private photos.");
+        button("Identify online",true,()->ask(null,true));
+        button("Scan on this phone",false,()->ask(null,false));
+        note("Tap the plant in the photo to zoom in. At night, use a lamp. For dry plants, include the stem and seeds.");
         button(bright?"Use original photo":"Brighten dark photo",false,()->{
             bright=!bright;
-            photo=original;
+            photo=selection;
             if(bright){
-                photo=Bitmap.createBitmap(original.getWidth(),original.getHeight(),Bitmap.Config.ARGB_8888);
+                photo=Bitmap.createBitmap(selection.getWidth(),selection.getHeight(),Bitmap.Config.ARGB_8888);
                 Paint p=new Paint();
                 p.setColorFilter(new ColorMatrixColorFilter(new float[]{1.65f,0,0,0,12,0,1.65f,0,0,12,0,0,1.65f,0,12,0,0,0,1,0}));
-                new Canvas(photo).drawBitmap(original,0,0,p);
+                new Canvas(photo).drawBitmap(selection,0,0,p);
             }
             review();
         });
-        note("Online scan sends this photo to the public BioCLIP 2 service on Hugging Face. Avoid private photos.");
-        button("Identify online",true,()->ask(null,true));
-        button("Scan on this phone",false,()->ask(null,false));
         button("Choose another photo",false,this::home);
         note("Both options look up the plant name on Wikipedia. The phone scan keeps your photo on this device.");
     }
@@ -197,32 +222,20 @@ public class Main extends Activity {
         int language=lang;
         worker=new Thread(()->{
             try{
-                String[] prediction=null;
-                String source="On-device scan";
-                if(online){
-                    try{
-                        prediction=Online.interpret(getAssets(),Online.predict(image));
-                        source="BioCLIP 2 · Online";
-                    }catch(IllegalArgumentException uncertain){
-                        source="Online match uncertain · On-device scan";
-                    }catch(Exception unavailable){
-                        source="Online service unavailable · On-device scan";
-                    }
-                }
-                if(Thread.currentThread().isInterrupted())return;
-                String[] values=scan&&prediction==null?AI.identify(getAssets(),image):prediction;
-                String used=source;
+                Online.Result prediction=online?Online.identify(getAssets(),image):null;
+                String[] values=online?prediction.values:scan?AI.identify(getAssets(),image):null;
+                String used=online?prediction.source:"On-device scan";
                 String reply=scan?null:AI.chat(question,current,language);
                 runOnUiThread(()->{
                     if(ticket!=version)return;
-                    if(scan){scanSource=used;result=values;details();}
+                    if(scan){scanSource=used;candidate=prediction==null?null:prediction.candidate;result=values;details();}
                     else{messages.add("You: "+question);messages.add("LeafLens: "+reply);draft="";chat();}
                 });
             }catch(Exception | LinkageError e){
                 runOnUiThread(()->{
                     if(ticket!=version)return;
                     resume.run();
-                    alert(e instanceof IllegalArgumentException?"No clear match. Centre one plant and try a lamp or flash. For dried plants, include any leaves, seeds or flowers.":"Unable to scan on this device. Please try again.");
+                    alert(e instanceof IllegalArgumentException?"No clear match. Tap the plant in the preview to zoom in, then scan again. Try a close view of leaves, seeds or flowers.":online?"Online scan unavailable. Try again or use the phone scan.":"Unable to scan on this device. Please try again.");
                 });
             }
         });
@@ -254,13 +267,19 @@ public class Main extends Activity {
         title(result[0]);
         if(!result[1].isEmpty())note(result[1]);
         picture(photo==null?100:190);
+        if(candidate!=null)button("Compare with "+candidate[0],false,()->{
+            new AlertDialog.Builder(this).setTitle("Possible match · "+candidate[0])
+                .setMessage(candidate[2+lang]).setPositiveButton("Close",null)
+                .setNeutralButton("Listen",(d,w)->speak(candidate[2+lang])).show();
+        });
+        if(scanSource.startsWith("Possible species"))button("Zoom in and retry",false,this::review);
         language(this::details);
 
         button("Listen",true,()->speak(result[2+lang]));
         button("Stop reading",false,()->voice.stop());
         text(result[2+lang],20,ink);
         if(result!=Sample.info){
-            if(!result[2].startsWith("Possible match"))note("Plant records · LeafLens with data adapted from Royal Botanic Gardens, Kew · WCVP · CC BY 3.0");
+            if(!result[2].startsWith("Possible match")&&!result[0].equals("Epipremnum aureum"))note("Plant records · LeafLens with data adapted from Royal Botanic Gardens, Kew · WCVP · CC BY 3.0");
             lookup();
         }
         button("Ask about this plant",false,this::chat);

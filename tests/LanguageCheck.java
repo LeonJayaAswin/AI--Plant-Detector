@@ -21,6 +21,12 @@ public class LanguageCheck {
             }
             total++;
         }
+        String[] vine=AI.extra("Epipremnum aureum");
+        for(int i=0;i<4;i++){
+            if(!vine[i+2].matches("(?s).*\\p{Is"+scripts[i]+"}.*")||vine[i+2].length()<80)
+                throw new AssertionError("Golden pothos "+languages[i]);
+        }
+        System.out.println("Golden pothos passed in all four languages.");
         System.out.println(total+" labels, "+profiles+" detailed profiles, "+total*4+" text and locale checks passed");
     }
 }
