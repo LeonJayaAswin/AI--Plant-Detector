@@ -192,7 +192,9 @@ public class Main extends Activity {
         });
         note("Online scan shares this photo with BioCLIP 2 on Hugging Face. Avoid private photos.");
         button("Identify online",true,()->ask(null,true));
+        button("Compare indoor vines",false,()->ask(null,false,true));
         button("Scan on this phone",false,()->ask(null,false));
+        note("Compare indoor vines checks nine common climbing plants on your phone.");
         note("Tap the plant in the photo to zoom in. At night, use a lamp. For dry plants, include the stem and seeds.");
         button(bright?"Use original photo":"Brighten dark photo",false,()->{
             bright=!bright;
@@ -208,13 +210,15 @@ public class Main extends Activity {
         button("Choose another photo",false,this::home);
         note("Both options look up the plant name on Wikipedia. The phone scan keeps your photo on this device.");
     }
-    void ask(String question,boolean online){
+    void ask(String question,boolean online){ask(question,online,false);}
+    void ask(String question,boolean online,boolean house){
         boolean scan=question==null;
         resume=scan?this::review:this::chat;
         screen("busy");
         int ticket=version;
         title(scan?"Looking at your plant…":"Thinking…");
-        if(online)note("Checking BioCLIP 2. If there is no clear answer, we’ll try the phone model.");
+        if(online)note("Checking BioCLIP 2 and comparing leaf details…");
+        if(house)note("Comparing the plant and close views of its leaves with vine photos…");
         add(new ProgressBar(this),dp(60),24);
         button("Cancel",false,resume);
         Bitmap image=photo;
@@ -223,8 +227,8 @@ public class Main extends Activity {
         worker=new Thread(()->{
             try{
                 Online.Result prediction=online?Online.identify(getAssets(),image):null;
-                String[] values=online?prediction.values:scan?AI.identify(getAssets(),image):null;
-                String used=online?prediction.source:"On-device scan";
+                String[] values=house?House.identify(getAssets(),image,true):online?prediction.values:scan?AI.identify(getAssets(),image):null;
+                String used=house?"Possible species · Indoor vine":online?prediction.source:"On-device scan";
                 String reply=scan?null:AI.chat(question,current,language);
                 runOnUiThread(()->{
                     if(ticket!=version)return;
@@ -235,7 +239,14 @@ public class Main extends Activity {
                 runOnUiThread(()->{
                     if(ticket!=version)return;
                     resume.run();
-                    alert(e instanceof IllegalArgumentException?"No clear match. Tap the plant in the preview to zoom in, then scan again. Try a close view of leaves, seeds or flowers.":online?"Online scan unavailable. Try again or use the phone scan.":"Unable to scan on this device. Please try again.");
+                    if(e instanceof IllegalArgumentException && !house){
+                        new AlertDialog.Builder(this).setTitle("Is this a climbing houseplant?")
+                            .setMessage("The scan could not confirm a species. I can compare the leaves with nine common vines on this phone.")
+                            .setPositiveButton("Compare vines",(d,w)->ask(null,false,true))
+                            .setNegativeButton("Try another view",null).show();
+                    }else if(e instanceof IllegalArgumentException){
+                        alert("No clear match among the nine vines. Try a close photo of one leaf and the stem.");
+                    }else alert(online?"Online scan unavailable. Try again or use the phone scan.":"Unable to scan on this device. Please try again.");
                 });
             }
         });
@@ -279,7 +290,7 @@ public class Main extends Activity {
         button("Stop reading",false,()->voice.stop());
         text(result[2+lang],20,ink);
         if(result!=Sample.info){
-            if(!result[2].startsWith("Possible match")&&!result[0].equals("Epipremnum aureum"))note("Plant records · LeafLens with data adapted from Royal Botanic Gardens, Kew · WCVP · CC BY 3.0");
+            if(result[2].contains(" belongs to the "))note("Plant records · LeafLens with data adapted from Royal Botanic Gardens, Kew · WCVP · CC BY 3.0");
             lookup();
         }
         button("Ask about this plant",false,this::chat);

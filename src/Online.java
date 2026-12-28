@@ -44,7 +44,7 @@ final class Online {
         }finally{c.disconnect();}
     }
 
-    static JSONObject predict(Bitmap photo)throws Exception{
+    private static JSONObject upload(Bitmap photo)throws Exception{
         // Re-encode pixels only. Do not forward the original filename, GPS or EXIF fields.
         double factor=Math.min(1,960.0/Math.max(photo.getWidth(),photo.getHeight()));
         Bitmap scaled=Bitmap.createScaledBitmap(photo,Math.max(1,(int)Math.round(photo.getWidth()*factor)),
@@ -55,11 +55,15 @@ final class Online {
         if(!scaled.compress(Bitmap.CompressFormat.JPEG,92,data))throw new IOException();
         data.write(("\r\n--"+boundary+"--\r\n").getBytes(StandardCharsets.UTF_8));
         String path=new JSONArray(request("upload","multipart/form-data; boundary="+boundary,data.toByteArray())).getString(0);
-        JSONObject file=new JSONObject().put("path",path).put("meta",new JSONObject().put("_type","gradio.FileData"));
-        JSONObject body=new JSONObject().put("data",new JSONArray().put(file).put("Species"));
-        String id=new JSONObject(request(CALL,"application/json",body.toString().getBytes(StandardCharsets.UTF_8))).getString("event_id");
+        return new JSONObject().put("path",path).put("meta",new JSONObject().put("_type","gradio.FileData"));
+    }
+
+    private static JSONObject classify(JSONObject file,String method,String task)throws Exception{
+        JSONObject body=new JSONObject().put("data",new JSONArray().put(file).put(task));
+        String id=new JSONObject(request(method,"application/json",body.toString().getBytes(StandardCharsets.UTF_8))).getString("event_id");
         if(!id.matches("[A-Za-z0-9_-]{1,100}"))throw new IOException();
-        return new JSONArray(request(CALL+"/"+id,null,null)).getJSONObject(0);
+        JSONObject response=new JSONArray(request(method+"/"+id,null,null)).getJSONObject(0);
+        return response;
     }
 
     static final class Result {
@@ -109,6 +113,11 @@ final class Online {
     // Locate surviving green foliage on a coarse grid. In dry scenes with no
     // green evidence, keep the centre. Use a broad crop when foliage is widespread.
     static Bitmap detail(Bitmap image){
+        Bitmap center=foliage(image,0);
+        int side=center.getWidth();
+        return illuminate(center,side);
+    }
+    static Bitmap foliage(Bitmap image,double fraction){
         int w=image.getWidth(),h=image.getHeight();
         int grid=64;
         Bitmap thumb=Bitmap.createScaledBitmap(image,grid,grid,true);
@@ -126,11 +135,14 @@ final class Online {
             green++;
         }
         boolean focus=green>=16&&green<grid*grid/3;
-        int side=Math.max(1,(int)(Math.min(w,h)*(focus?0.59:0.72)));
+        int side=Math.max(1,(int)(Math.min(w,h)*(fraction>0?fraction:focus?0.59:0.72)));
         int cx=focus?(int)(sx*w/(total*grid)):w/2;
         int cy=focus?(int)(sy*h/(total*grid)):h/2;
         Bitmap center=Bitmap.createBitmap(image,Math.max(0,Math.min(w-side,cx-side/2)),
             Math.max(0,Math.min(h-side,cy-side/2)),side,side);
+        return center;
+    }
+    private static Bitmap illuminate(Bitmap center,int side){
         int size=Math.min(720,side);
         Bitmap small=Bitmap.createScaledBitmap(center,size,size,true);
         int[] colors=new int[size*size];
@@ -152,7 +164,8 @@ final class Online {
     // cannot resolve a species, even if both model calls name the same family.
     static Result identify(AssetManager assets,Bitmap image)throws Exception{
         Match first=null;
-        try{first=new Match(predict(image));}
+
+        try{first=new Match(classify(upload(image),CALL,"Species"));}
         catch(IllegalArgumentException notPlant){ /* Inspect the foliage view before giving up. */ }
         catch(Exception offline){
             if(Thread.currentThread().isInterrupted())throw new InterruptedIOException();
@@ -169,15 +182,24 @@ final class Online {
             if(first.strong()&&(local==null||!local[0].startsWith(first.genus+" ")))return species(assets,first);
         }
         Match close=null;
-        try{close=new Match(predict(detail(image)));}
+        try{close=new Match(classify(upload(detail(image)),CALL,"Species"));}
         catch(Exception ignored){if(Thread.currentThread().isInterrupted())throw new InterruptedIOException();}
         if(close!=null&&local!=null&&local[0].equals(close.species))
             return new Result(local,"Phone and close view agree");
+        String[] reference=null;
+        try{reference=House.identify(assets,image,false);}
+        catch(Exception|LinkageError ignored){if(Thread.currentThread().isInterrupted())throw new InterruptedIOException();}
+        if(reference!=null && ((first!=null&&first.supports(reference[0])) ||
+                (close!=null&&close.supports(reference[0]))))
+            return new Result(reference,"BioCLIP and leaf comparison agree");
         if(first==null){
             if(close!=null&&close.strong())return species(assets,close);
             throw new IllegalArgumentException("No reliable plant match");
         }
-        if(close!=null && first.species.equals(close.species) && Math.max(first.score,close.score)>=0.18){
+        if(reference!=null && first.score<0.12 && (close==null||close.score<0.12))
+            return new Result(reference,"Possible species · Leaf comparison");
+        if(close!=null && first.species.equals(close.species) && Math.max(first.score,close.score)>=0.40 &&
+                Math.min(first.score,close.score)>=0.12){
             Result r=species(assets,first);
             if(local!=null&&local[0].startsWith(first.genus+" "))
                 return new Result(r.values,"Possible species · Check both matches",local);
@@ -191,7 +213,7 @@ final class Online {
             return new Result(local,"Possible species · Verify leaf details",species(assets,alternate).values);
         }
         if(first.strong())return species(assets,first);
-        if(close!=null&&first.genus.equals(close.genus)&&Math.max(first.score,close.score)>=0.22){
+        if(close!=null&&!first.species.equals(close.species)&&first.genus.equals(close.genus)&&Math.max(first.score,close.score)>=0.30){
             Match lead=first.score>=close.score?first:close;
             Match alt=lead==first?close:first;
             return new Result(species(assets,lead).values,"Possible species · Check both matches",
@@ -201,8 +223,12 @@ final class Online {
     }
 
     static Result species(AssetManager assets,Match match)throws IOException{
-        String[] profile=AI.extra(match.species);
-        if(profile!=null&&match.species.equals("Epipremnum aureum"))return new Result(profile,"BioCLIP 2 · Online");
+        if(match.species.equals("Epipremnum aureum"))return new Result(AI.extra(match.species),"BioCLIP 2 · Online");
+        try(BufferedReader reader=new BufferedReader(new InputStreamReader(assets.open("reference-profiles.tsv"),"UTF-8"))){
+            String row;
+            while((row=reader.readLine())!=null)
+                if(row.startsWith(match.species+"\t"))return new Result(row.split("\t"),"BioCLIP 2 · Online");
+        }
         try(BufferedReader reader=new BufferedReader(new InputStreamReader(assets.open("profiles.tsv"),"UTF-8"))){
             String row;
             while((row=reader.readLine())!=null)

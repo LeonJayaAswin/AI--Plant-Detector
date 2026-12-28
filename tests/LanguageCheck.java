@@ -21,6 +21,17 @@ public class LanguageCheck {
             }
             total++;
         }
+        int extra=0;
+        for(String row:Files.readAllLines(Paths.get("assets/reference-profiles.tsv"))){
+            String[] fields=row.split("\t");
+            if(fields.length!=6)throw new AssertionError(fields[0]);
+            for(int i=0;i<4;i++){
+                if(!fields[i+2].matches("(?s).*\\p{Is"+scripts[i]+"}.*")||fields[i+2].contains("�"))
+                    throw new AssertionError(fields[0]+" "+languages[i]);
+            }
+            extra++;
+        }
+        System.out.println(extra+" additional profiles passed script checks.");
         String[] vine=AI.extra("Epipremnum aureum");
         for(int i=0;i<4;i++){
             if(!vine[i+2].matches("(?s).*\\p{Is"+scripts[i]+"}.*")||vine[i+2].length()<80)

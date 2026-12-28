@@ -15,11 +15,19 @@ public class Check extends Instrumentation {
     public void onStart(){
         Bundle result=new Bundle();
         try{
-            if(!mode.equals("photos")&&!mode.equals("online"))speech();
+            if(mode.equals("speech")||mode.equals("all"))speech();
             if(!mode.equals("speech")){
                 for(String file:getContext().getAssets().list("")){ if(!file.endsWith(".jpg")||(!only.isEmpty()&&!file.matches(only)))continue;
                     try(InputStream in=getContext().getAssets().open(file)){
                         Bitmap photo=BitmapFactory.decodeStream(in);
+                        if(file.startsWith("vine-")){
+                            if(mode.equals("vines")||mode.equals("online")){
+                                String[] vine=House.identify(getTargetContext().getAssets(),photo,true);
+                                log(file+" = "+vine[0]+" | Vine comparison");
+                            }
+                            continue;
+                        }
+                        if(mode.equals("vines"))continue;
                         if(mode.equals("online")){
                             Thread.sleep(1800);
                             try{
