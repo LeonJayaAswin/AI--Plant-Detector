@@ -1,0 +1,25 @@
+LeafLens 1.10 | Android 9 x86_64 emulator
+Public photos replayed as steady live frames. No physical-device camera test.
+
+pref-restart restored true pid 3755
+Turned off via Auto Gemini button
+pref-disabled restored false pid 3818
+Camera frame 688x701
+dandelionnight0.jpg RectF(0.025, 0.325, 0.475, 1.0) Taraxacum officinale ms/frame 184
+dandelionnight2.jpg RectF(0.325, 0.0, 0.8, 0.975) Taraxacum officinale ms/frame 685
+dead0.jpg RectF(0.0, 0.0, 0.875, 1.0) Helianthus annuus ms/frame 963
+dead1.jpg RectF(0.4, 0.7, 0.975, 1.0) unknown ms/frame 694
+dead2.jpg RectF(0.09, 0.13, 0.91, 0.87) unknown ms/frame 98
+nightHibiscus0.jpg RectF(0.0, 0.0, 0.675, 0.425) Hibiscus rosa-sinensis ms/frame 140
+Blank frame cleared
+Box tap opened Hibiscus rosa-sinensis details
+Back returned to live
+pref-enable restored false pid 3960
+Reopened live scan with Auto Gemini on
+weather restored true pid 4024
+dandelionnight0.jpg = Taraxacum officinale | Gemini requests 0
+dandelionnight2.jpg = Taraxacum officinale | Gemini requests 0
+dead0.jpg = Sunflower | Gemini requests 0
+dead1.jpg = Sunflower | Gemini requests 1
+dead2.jpg = Sunflower | Gemini requests 1
+nightHibiscus0.jpg = Chinese hibiscus | Gemini requests 0

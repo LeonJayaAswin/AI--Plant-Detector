@@ -21,8 +21,8 @@ android {
         applicationId = appPackage
         minSdk = 28
         targetSdk = 36
-        versionCode = 8
-        versionName = '1.7'
+        versionCode = 11
+        versionName = '1.10'
     }
     signingConfigs {
         debug {
@@ -45,6 +45,9 @@ android {
     packaging { jniLibs { useLegacyPackaging = true } }
 }
 dependencies {
+    implementation 'androidx.camera:camera-camera2:1.5.2'
+    implementation 'androidx.camera:camera-lifecycle:1.5.2'
+    implementation 'androidx.camera:camera-view:1.5.2'
     implementation fileTree(dir:'libs',include:['*.jar'])
     implementation platform('com.google.firebase:firebase-bom:35.3.0')
     implementation 'com.google.firebase:firebase-ai'

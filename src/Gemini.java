@@ -83,8 +83,12 @@ final class Gemini {
         return values;
     }
 
+    static String[] scanFrame(Bitmap photo)throws Exception{
+        return parse(request(scanner,images(photo)));
+    }
+
     static Online.Result identify(AssetManager assets,Bitmap photo)throws Exception{
-        String[] result=parse(request(scanner,images(photo)));
+        String[] result=scanFrame(photo);
         String[] local=null;
         try{local=AI.identify(assets,photo);}catch(Exception ignored){}
         boolean agree=local!=null&&result[0].equalsIgnoreCase(local[0]);

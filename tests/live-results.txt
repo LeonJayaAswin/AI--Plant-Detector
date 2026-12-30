@@ -1,0 +1,12 @@
+--------- beginning of main
+--------- beginning of system
+Camera frame 688x841
+Epipremnum aureum.jpg RectF(0.0, 0.0, 1.0, 1.0) unknown ms/frame 764
+Ficus elastica.jpg RectF(0.0, 0.0, 1.0, 1.0) Ficus elastica ms/frame 362
+Monstera deliciosa.jpg RectF(0.0, 0.0, 1.0, 1.0) Monstera deliciosa ms/frame 390
+dandelionnight0.jpg RectF(0.025, 0.325, 0.475, 1.0) Taraxacum officinale ms/frame 85
+dead0.jpg RectF(0.0, 0.0, 0.875, 1.0) Helianthus annuus ms/frame 775
+nightHibiscus0.jpg RectF(0.0, 0.0, 0.675, 0.425) Hibiscus rosa-sinensis ms/frame 97
+Blank frame cleared
+Box tap opened Hibiscus rosa-sinensis details
+Back returned to live

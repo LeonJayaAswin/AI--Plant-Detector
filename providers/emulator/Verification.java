@@ -6,5 +6,6 @@ final class Verification {
     static void install(){
         FirebaseAppCheck.getInstance().installAppCheckProviderFactory(
             DebugAppCheckProviderFactory.getInstance());
+        FirebaseAppCheck.getInstance().getAppCheckToken(false);
     }
 }

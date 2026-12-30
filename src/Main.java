@@ -57,11 +57,41 @@ public class Main extends Activity {
     protected void onDestroy(){if(worker!=null)worker.interrupt();version++;voice.shutdown();super.onDestroy();}
     public void onBackPressed(){
         if(page.equals("home"))super.onBackPressed();
+        else if((page.equals("details")&&scanSource.startsWith("Live scan"))||(page.equals("review")&&fromLive))liveScan();
         else if(page.equals("chat"))returnFromChat();
         else if(page.equals("busy"))resume.run();
         else home();
     }
+    LiveView live;
+    boolean fromLive;
+    void endLive(){
+        if(live!=null){live.close();live=null;}
+    }
+    void cameraAccess(boolean stream){
+        if(checkSelfPermission(android.Manifest.permission.CAMERA)!=android.content.pm.PackageManager.PERMISSION_GRANTED){
+            requestPermissions(new String[]{android.Manifest.permission.CAMERA},stream?41:42);
+        }else if(stream)liveScan();
+        else pick(true);
+    }
+    public void onRequestPermissionsResult(int request,String[] permissions,int[] grants){
+        super.onRequestPermissionsResult(request,permissions,grants);
+        if(request!=41&&request!=42)return;
+        if(grants.length>0&&grants[0]==android.content.pm.PackageManager.PERMISSION_GRANTED)cameraAccess(request==41);
+        else alert("Allow camera access in Settings to scan live. You can still choose a gallery photo.");
+    }
+    void liveScan(){
+        fromLive=true;
+        screen("live");
+        try{live=new LiveView(this);live.start();}
+        catch(RuntimeException e){home();alert("Camera unavailable. Try a photo instead.");}
+    }
+    protected void onPause(){endLive();super.onPause();}
+    protected void onResume(){
+        super.onResume();
+        if(page.equals("live")&&live==null)cameraAccess(true);
+    }
     void screen(String id){
+        endLive();
         if(worker!=null){worker.interrupt();worker=null;}
         version++;
         page=id;
@@ -117,13 +147,14 @@ public class Main extends Activity {
         return image;
     }
     void home(){
-        original=photo=selection=null;result=candidate=null;bright=false;draft="";messages.clear();
+        fromLive=false;scanSource="";original=photo=selection=null;result=candidate=null;bright=false;draft="";messages.clear();
         screen("home");
         text("LeafLens",24,green).setGravity(Gravity.CENTER);
         picture(128);
         title("What’s this plant?");
-        note("Take a clear photo of the leaves, flowers or stem.");
-        button("Take a photo",true,()->pick(true));
+        note("Point your camera at one plant or use a photo.");
+        button("Live scan",true,()->cameraAccess(true));
+        button("Take a photo",false,()->cameraAccess(false));
         button("Choose from gallery",false,()->pick(false));
         button("Ask about plants",false,this::chat);
         button("Try an example",false,()->{result=Sample.info;details();});
@@ -212,6 +243,7 @@ public class Main extends Activity {
             }
             review();
         });
+        if(fromLive)button("Continue live scan",false,this::liveScan);
         button("Choose another photo",false,this::home);
         note("Results look up the plant name on Wikipedia. The phone scan keeps your photo on this device.");
     }
@@ -299,6 +331,10 @@ public class Main extends Activity {
                 .setNeutralButton("Listen",(d,w)->speak(candidate[2+lang])).show();
         });
         if(scanSource.startsWith("Possible species"))button("Zoom in and retry",false,this::review);
+        if(fromLive&&result!=Sample.info){
+            button("Continue live scan",false,this::liveScan);
+            button("Check this view online",false,this::review);
+        }
         language(this::details);
 
         button("Listen",true,()->speak(result[2+lang]));

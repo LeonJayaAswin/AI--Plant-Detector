@@ -1,6 +1,20 @@
-# LeafLens 1.7 for Android 9+
+# LeafLens 1.10 for Android 9+
 
 Install LeafLens.apk and tap Take a photo or Choose from gallery. Tap the plant in the preview to zoom if needed, then choose Identify online or Scan on this phone. No account, API key or model download is needed. This is a debug-signed personal build.
+
+## Live scan
+
+Choose Live scan and grant camera access. Aim at one plant and hold steady until the name appears above the preview. Tap its box or name to open the multilingual profile and speech. Continue live scan returns to the camera. If the phone is unsure, tap for a review of the current view. Auto Gemini starts off. Tap Auto Gemini and confirm once to enable it. The app remembers your choice on this device across scans and restarts. Tap Auto Gemini again to keep future scans local. After local identification fails for a detected box and the view remains stable for 1.4 seconds, the app sends one frame and a close-up to Google via Firebase. The name appears automatically. Keep the plant in view until the answer appears. Leaving the camera stops scanning. Reopening it restores your saved setting. An already sent request cannot be recalled. Google may retain or review images on the free tier. Avoid people and private details.
+
+Up to three automatic requests can start per camera session, spaced at least 20 seconds apart. The app compares thumbnails to reuse results and avoid showing an answer after moving to another plant. These comparisons are approximate. Moving the camera significantly can count as a different view, and similar views may share a result. An unavailable service pauses automatic requests for that session. Manual scans and chat have separate controls and share the project's free quota. No automatic requests are sent for a blank view, a view with no detected box, or an accepted local match. BioCLIP is always manual. Details can fetch a Wikipedia summary by name. Live frames are held in memory, without saving a gallery photo.
+
+The scanner uses CameraX 1.5.2 and [Google EfficientDet Lite0](https://storage.googleapis.com/download.tensorflow.org/models/tflite/task_library/object_detection/android/lite-model_efficientdet_lite0_detection_metadata_1.tflite) with the bundled COCO label map for potted plants, plus an approximate foliage box and the existing plant classifiers. The focus area can include background or unrelated green objects. A stable view allows additional local comparisons for close or uncertain subjects. This is a single-subject scanner. It cannot reliably track multiple plants, separate intertwined leaves or recognize every species.
+
+See [1.10 preference and live replay results](tests/live-1.10-results.txt). For a fresh test install, run instrumentation modes pref-enable, pref-restart, pref-disabled and pref-enable in separate processes. Then run weather to replay the six public images from tests/photos.txt listed in the results. This mode uses the saved preference and can send unresolved public frames to Google.
+
+The assist-local test uses a private.jpg fixture and a mock scanner. The assist test replays the same image through local scanning and an unbound live view with the real Gemini provider. It transmits the fixture to Google. Use only an approved photo of golden pothos, stored temporarily in build/qa/photos for the test package.
+
+Run the instrumentation test with camera permission granted and `-e mode live`. It opens the camera, passes repeated public fixture frames through the detector, checks a blank frame, and simulates a box tap. See [emulator results](tests/live-results.txt).
 
 ## Gemini with Firebase
 
