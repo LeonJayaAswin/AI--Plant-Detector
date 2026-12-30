@@ -1,0 +1,55 @@
+plugins {
+    id 'com.android.application' version '9.0.1'
+    id 'com.google.gms.google-services' version '4.4.4' apply false
+}
+if (file('google-services.json').exists()) apply plugin: 'com.google.gms.google-services'
+def appPackage = 'garden.leaflens'
+if (file('google-services.json').exists()) {
+    def clients = new groovy.json.JsonSlurper().parse(file('google-services.json')).client.collect { it.client_info.android_client_info.package_name }
+    if (!clients.contains(appPackage) && clients.contains('leaf.lens')) appPackage = 'leaf.lens'
+}
+def emulatorCheck = providers.gradleProperty('emulatorCheck').orNull == 'true'
+android {
+    buildFeatures { buildConfig = true }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    namespace = 'garden.leaflens'
+    compileSdk = 36
+    defaultConfig {
+        applicationId = appPackage
+        minSdk = 28
+        targetSdk = 36
+        versionCode = 8
+        versionName = '1.7'
+    }
+    signingConfigs {
+        debug {
+            storeFile = file('local.jks')
+            storePassword = 'android'
+            keyAlias = 'debug'
+            keyPassword = 'android'
+        }
+    }
+    sourceSets {
+        main {
+            manifest.srcFile 'AndroidManifest.xml'
+            java.srcDirs = ['src', emulatorCheck ? 'providers/emulator' : 'providers/device']
+            assets.srcDirs = ['assets']
+            res.srcDirs = ['res']
+            jniLibs.srcDirs = ['libs/lib']
+        }
+    }
+    androidResources { noCompress += ['onnx','tflite'] }
+    packaging { jniLibs { useLegacyPackaging = true } }
+}
+dependencies {
+    implementation fileTree(dir:'libs',include:['*.jar'])
+    implementation platform('com.google.firebase:firebase-bom:35.3.0')
+    implementation 'com.google.firebase:firebase-ai'
+    if (emulatorCheck) debugImplementation 'com.google.firebase:firebase-appcheck-debug'
+    else implementation 'com.google.firebase:firebase-appcheck-playintegrity'
+    implementation 'com.google.guava:guava:33.4.8-android'
+    implementation 'org.reactivestreams:reactive-streams:1.0.4'
+}

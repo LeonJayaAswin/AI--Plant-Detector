@@ -1,9 +1,8 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="garden.leaflens">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
 <uses-permission android:name="android.permission.INTERNET"/>
 <queries><intent><action android:name="android.intent.action.TTS_SERVICE"/></intent></queries>
 <application android:enableOnBackInvokedCallback="false" android:label="LeafLens" android:icon="@drawable/leaf" android:allowBackup="false" android:theme="@android:style/Theme.Material.Light.NoActionBar">
-<provider android:name=".Photo" android:authorities="garden.leaflens.photo" android:exported="false" android:grantUriPermissions="true"/>
+<provider android:name=".Photo" android:authorities="${applicationId}.photo" android:exported="false" android:grantUriPermissions="true"/>
 <activity android:name=".Main" android:exported="true" android:configChanges="orientation|screenSize|keyboardHidden" android:windowSoftInputMode="adjustResize">
 <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
 </activity></application></manifest>
-

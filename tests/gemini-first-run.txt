@@ -1,0 +1,8 @@
+--------- beginning of main
+--------- beginning of system
+dandelionnight0.jpg = JSONException No value for species
+dandelionnight2.jpg = retry
+dead0.jpg = retry
+dead1.jpg = retry
+nightHibiscus0.jpg = retry
+private.jpg = Epipremnum aureum | Possible species · Gemini

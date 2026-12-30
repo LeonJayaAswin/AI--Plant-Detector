@@ -4,3 +4,9 @@ build/
 .env
 
 *.idsig
+
+.gradle/
+.android/
+google-services.json
+local.properties
+.kotlin/

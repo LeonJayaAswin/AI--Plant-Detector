@@ -1,8 +1,19 @@
-# LeafLens 1.6 for Android 9+
+# LeafLens 1.7 for Android 9+
 
 Install LeafLens.apk and tap Take a photo or Choose from gallery. Tap the plant in the preview to zoom if needed, then choose Identify online or Scan on this phone. No account, API key or model download is needed. This is a debug-signed personal build.
 
-**Identify online** sends a resized JPEG, stripped of original file metadata, to the public [Imageomics BioCLIP 2 demo on Hugging Face](https://huggingface.co/spaces/imageomics/bioclip-2-demo). Avoid photos containing faces or private details. This is an external service, and its operators may process or retain uploaded images. Cancel stops waiting and cannot recall a photo already sent. The free endpoint worked without a key in the tests, but availability, limits and response times depend on the host.
+## Gemini with Firebase
+
+1. In the [Firebase console](https://console.firebase.google.com/) create a project on Spark. Leave billing unlinked. The supplied Android registration uses `leaf.lens`. This installs separately from `garden.leaflens` builds. If both registrations are present in the JSON the build prefers the original `garden.leaflens` identity.
+2. Open Firebase AI Logic, choose Get started and select Gemini Developer API. Finish the wizard in the same project. Never copy a Gemini secret or service account file into this app.
+3. In Project settings → General → Your apps, download the Android `google-services.json` to the folder containing build.gradle. This file is git-ignored. Run `./build.ps1` and install LeafLens.apk. For development without Firebase use `./build.ps1 -AllowUnconfigured`. That writes build/LeafLens-local.apk with the Gemini buttons hidden.
+4. For distribution use a release signing key, register the release SHA-256 certificate with Play Integrity in App Check and verify requests before enabling enforcement. A sideloaded debug APK on a plain Android emulator cannot attest as a Play release. Use a separate test project for emulator work if enforcement is active. The phone build installs Play Integrity. For the emulator only, use ./build.ps1 -EmulatorCheck and register the debug token privately under App Check → Apps → Manage debug tokens. Never distribute this test APK. Remove the token from App Check when finished. Use ./build.ps1 again to produce the phone APK.
+
+**Identify with Gemini** sends a resized view and a shadow-corrected crop to Google through Firebase AI Logic. Only pixels are passed from the bitmap. The Gemini Developer API free tier has quotas and may use content for product improvement. Avoid sending private data. The scanner checks for a scientific binomial and four language scripts and compares the suggestion against the phone classifier. Matching labels can still be wrong. The Google service is separate from BioCLIP and failures never forward photos to another provider automatically. See [Firebase pricing](https://firebase.google.com/docs/ai-logic/pricing).
+
+**Ask Gemini** sends only the current question, selected language and tentative species name. Each question is independent. The offline guide remains available.
+
+**Try BioCLIP instead** (Identify online in local builds) sends a resized JPEG, stripped of original file metadata, to the public [Imageomics BioCLIP 2 demo on Hugging Face](https://huggingface.co/spaces/imageomics/bioclip-2-demo). Avoid photos containing faces or private details. This is an external service, and its operators may process or retain uploaded images. Cancel stops waiting and cannot recall a photo already sent. The free endpoint worked without a key in the tests, but availability, limits and response times depend on the host.
 
 The app cross-checks the prediction with a local model. Ambiguous photos can trigger a second online request using a closer view with lifted shadows. The app checks surviving foliage and looks for species-level candidates. A weak match can prompt a retry. Treat possible matches as suggestions and check the alternatives.
 
@@ -18,11 +29,11 @@ For online matches outside the built-in set, a short localized family or group n
 
 Listen uses the selected Android text-to-speech engine. Install the required voices through Android settings if needed. The system speech engine may process text online. [eSpeak NG](https://github.com/espeak-ng/espeak-ng/releases/tag/1.52.0) was used for emulator tests and is not bundled.
 
-Chat uses local keyword matching for water, light, dry or yellow leaves and the current result. It does not use a generative service. Chat stays local. Home clears the current result and chat.
+The offline guide uses local keyword matching for water, light, dry or yellow leaves and the current result. Offline questions stay local. Home clears the current result and chat.
 
 ## Build and sources
 
-Run ./build.ps1 in PowerShell with JDK 17 on PATH. Use ANDROID_HOME with platform android-36 and build tools 36.0.0 or the local Unity SDK fallback. Retain local.jks for updates. The build uses the included Java jars and native libraries for arm64-v8a, armeabi-v7a and x86_64.
+Run ./build.ps1 in PowerShell with JDK 17 and Gradle 9.1.0 on PATH or the Unity Gradle fallback. The first build downloads Android and Firebase dependencies into build/gradle-cache. Use ANDROID_HOME with platform android-36 and build tools 36.0.0 or the local Unity SDK fallback. Retain local.jks for updates. The build uses the included Java jars and native libraries for arm64-v8a, armeabi-v7a and x86_64.
 
 * Google AIY vision classifier plants V1, TFLite version 3 and embedded English labels, Apache 2.0. https://www.kaggle.com/models/google/aiy/tfLite/vision-classifier-plants-v1/3
 * TensorFlow Lite and TensorFlow Lite API 2.14.0, Apache 2.0. https://repo.maven.apache.org/maven2/org/tensorflow/
@@ -32,6 +43,10 @@ Run ./build.ps1 in PowerShell with JDK 17 on PATH. Use ANDROID_HOME with platfor
 
 * [DINOv2 Small Q4](https://huggingface.co/onnx-community/dinov2-small) from [Meta DINOv2](https://huggingface.co/facebook/dinov2-small), Apache 2.0. Microsoft ONNX Runtime Android 1.22.0, MIT. See the licenses and notices in assets.
 * The index uses 226 CC0 iNaturalist photos listed in [reference sources](tools/reference-sources.tsv). To regenerate it with NumPy, Pillow and ONNX Runtime installed, run python tools/reference_index.py. The script caches the public images in build/qa/ref. Only feature vectors and labels are packaged for comparison.
+
+## Gemini checks
+
+Rebuild tests with ./tests/build.ps1 after the app so the test package targets the installed application ID. The instrumentation option `-e mode prepare` creates Gemini image inputs on the emulator and exercises the parser using fixture responses. No image is uploaded in this mode. The option `-e mode gemini` makes live Google requests for every JPG in build/qa/photos, including private.jpg if present. Only use images approved for Google processing. Test photos are packaged in the separate test APK only. Remove it after testing.
 
 ## Online verification
 

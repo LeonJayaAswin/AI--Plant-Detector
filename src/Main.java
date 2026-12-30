@@ -20,7 +20,7 @@ public class Main extends Activity {
     SharedPreferences prefs;
     TextToSpeech voice;
     volatile boolean ready;
-    boolean bright;
+    boolean bright,gemini;
     int lang,version;
     String page="home",draft="";
     Bitmap original,photo;
@@ -36,6 +36,7 @@ public class Main extends Activity {
     int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
     public void onCreate(Bundle state){
         super.onCreate(state);
+        gemini=Gemini.ready(this);
         prefs=getSharedPreferences("leaf",0);
         prefs.edit().remove("key").remove("model").apply();
         lang=prefs.getInt("lang",0);
@@ -190,8 +191,12 @@ public class Main extends Activity {
             bright=false;
             review();
         });
-        note("Online scan shares this photo with BioCLIP 2 on Hugging Face. Avoid private photos.");
-        button("Identify online",true,()->ask(null,true));
+        if(gemini){
+            note("Gemini sends this photo and a close-up to Google. Google may use them to improve AI. Avoid private photos.");
+            button("Identify with Gemini",true,()->ask(null,true));
+        }
+        note("BioCLIP sends your photo to Hugging Face. Avoid private photos.");
+        button(gemini?"Try BioCLIP instead":"Identify online",!gemini,()->ask(null,true,false,false));
         button("Compare indoor vines",false,()->ask(null,false,true));
         button("Scan on this phone",false,()->ask(null,false));
         note("Compare indoor vines checks nine common climbing plants on your phone.");
@@ -208,16 +213,18 @@ public class Main extends Activity {
             review();
         });
         button("Choose another photo",false,this::home);
-        note("Both options look up the plant name on Wikipedia. The phone scan keeps your photo on this device.");
+        note("Results look up the plant name on Wikipedia. The phone scan keeps your photo on this device.");
     }
     void ask(String question,boolean online){ask(question,online,false);}
-    void ask(String question,boolean online,boolean house){
+    void ask(String question,boolean online,boolean house){ask(question,online,house,online&&gemini);}
+    void ask(String question,boolean online,boolean house,boolean google){
         boolean scan=question==null;
         resume=scan?this::review:this::chat;
         screen("busy");
         int ticket=version;
         title(scan?"Looking at your plant…":"Thinking…");
-        if(online)note("Checking BioCLIP 2 and comparing leaf details…");
+        if(google)note(scan?"Gemini is checking the photo and close-up…":"Asking Gemini…");
+        else if(online)note("Checking BioCLIP 2 and comparing leaf details…");
         if(house)note("Comparing the plant and close views of its leaves with vine photos…");
         add(new ProgressBar(this),dp(60),24);
         button("Cancel",false,resume);
@@ -226,10 +233,10 @@ public class Main extends Activity {
         int language=lang;
         worker=new Thread(()->{
             try{
-                Online.Result prediction=online?Online.identify(getAssets(),image):null;
-                String[] values=house?House.identify(getAssets(),image,true):online?prediction.values:scan?AI.identify(getAssets(),image):null;
-                String used=house?"Possible species · Indoor vine":online?prediction.source:"On-device scan";
-                String reply=scan?null:AI.chat(question,current,language);
+                Online.Result prediction=!scan||!online?null:google?Gemini.identify(getAssets(),image):Online.identify(getAssets(),image);
+                String[] values=!scan?null:house?House.identify(getAssets(),image,true):online?prediction.values:AI.identify(getAssets(),image);
+                String used=!scan?"":house?"Possible species · Indoor vine":online?prediction.source:"On-device scan";
+                String reply=scan?null:google?Gemini.chat(question,current,language):AI.chat(question,current,language);
                 runOnUiThread(()->{
                     if(ticket!=version)return;
                     if(scan){scanSource=used;candidate=prediction==null?null:prediction.candidate;result=values;details();}
@@ -239,7 +246,15 @@ public class Main extends Activity {
                 runOnUiThread(()->{
                     if(ticket!=version)return;
                     resume.run();
-                    if(e instanceof IllegalArgumentException && !house){
+                    if(google&&!(scan&&e instanceof IllegalArgumentException)){
+                        Throwable cause=e.getCause()==null?e:e.getCause();
+                        String reason=String.valueOf(cause.getMessage()).toLowerCase(Locale.ROOT);
+                        String issue=reason.contains("permission denied")||reason.contains("app check")?
+                            "Firebase denied access to Gemini on this device.":
+                            reason.contains("quota")||reason.contains("resource_exhausted")?
+                            "Gemini has reached its free usage limit.":"Gemini could not complete the request.";
+                        alert(issue+(scan?" Try BioCLIP or scan on this phone.":" Try the offline guide."));
+                    }else if(e instanceof IllegalArgumentException && !house){
                         new AlertDialog.Builder(this).setTitle("Is this a climbing houseplant?")
                             .setMessage("The scan could not confirm a species. I can compare the leaves with nine common vines on this phone.")
                             .setPositiveButton("Compare vines",(d,w)->ask(null,false,true))
@@ -336,11 +351,17 @@ public class Main extends Activity {
         button(result==null?"Back to home":"Back to "+result[0],false,this::returnFromChat);
         if(result!=null)note("Discussing "+result[0]);
         language(this::chat);
+        if(gemini)note("Ask Gemini shares your question and the plant name with Google. Avoid private details.");
         note("Offline guide · Ask about water, sunlight, yellow leaves or the scanned plant.");
         for(int i=0;i<messages.size();i++)text(messages.get(i),19,i%2==0?green:ink);
         EditText input=field("Type your question",draft);
         input.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(1200)});
-        button("Send",true,()->{
+        if(gemini)button("Ask Gemini",true,()->{
+            draft=input.getText().toString().trim();
+            if(draft.isEmpty())input.setError("Enter a question");
+            else ask(draft,true);
+        });
+        button(gemini?"Ask offline guide":"Send",!gemini,()->{
             draft=input.getText().toString().trim();
             if(draft.isEmpty())input.setError("Enter a question");
             else ask(draft,false);

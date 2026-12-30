@@ -1,0 +1,28 @@
+--------- beginning of main
+--------- beginning of system
+Fixture parsing passed including retry, family and script checks
+dandelionnight0.jpg = Gemini request prepared locally
+dandelionnight0.jpg phone = Taraxacum officinale
+dandelionnight2.jpg = Gemini request prepared locally
+dandelionnight2.jpg phone = Taraxacum officinale
+dead0.jpg = Gemini request prepared locally
+dead0.jpg phone = Helianthus annuus
+dead1.jpg = Gemini request prepared locally
+dead1.jpg = retry
+nightHibiscus0.jpg = Gemini request prepared locally
+nightHibiscus0.jpg phone = Hibiscus rosa-sinensis
+private.jpg = Gemini request prepared locally
+Indoor vine = Epipremnum aureum
+
+BioCLIP comparison on public photos only
+--------- beginning of main
+--------- beginning of system
+dandelionnight0.jpg = Taraxacum officinale | Possible species · Close alternatives | compare Taraxacum vulgare
+dandelionnight2.jpg = Taraxacum officinale | Phone and close view agree
+dead0.jpg = Helianthus annuus | Both models agree
+dead1.jpg = retry
+nightHibiscus0.jpg = Hibiscus archeri | Possible species · Check both matches | compare Hibiscus rosa-sinensis
+Online en Mangifera indica
+Online ta இந்திய மா
+Online te భారతీయ మామిడి
+Online hi भारतीय आम

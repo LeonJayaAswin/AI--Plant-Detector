@@ -6,7 +6,7 @@ import android.os.ParcelFileDescriptor;
 import java.io.*;
 
 public class Photo extends ContentProvider {
-    static final Uri URI = Uri.parse("content://garden.leaflens.photo/plant.jpg");
+    static final Uri URI = Uri.parse("content://"+BuildConfig.APPLICATION_ID+".photo/plant.jpg");
     static File file(Context c){ return new File(c.getCacheDir(),"plant.jpg"); }
     public boolean onCreate(){return true;}
     public String getType(Uri u){return "image/jpeg";}

@@ -1,23 +1,27 @@
+param([switch]$AllowUnconfigured,[switch]$EmulatorCheck)
 $ErrorActionPreference='Stop'
-$sdk=$env:ANDROID_HOME
-if (!$sdk) {$sdk='D:\Unity\6000.6.0f1\Editor\Data\PlaybackEngines\AndroidPlayer\SDK'}
-$b="$sdk\build-tools\36.0.0"
-$jar="$sdk\platforms\android-36\android.jar"
+Set-Location $PSScriptRoot
+$unity='D:\Unity\6000.6.0f1\Editor\Data\PlaybackEngines\AndroidPlayer'
+if (!$env:ANDROID_HOME) {$env:ANDROID_HOME="$unity\SDK"}
 $env:JAVA_HOME=Split-Path (Split-Path (Get-Command javac).Source)
-function Invoke-BuildStep($tool) {
-    & $tool @args
-    if ($LASTEXITCODE) {throw "$tool failed"}
+$env:GRADLE_USER_HOME="$pwd\build\gradle-cache"
+$env:ANDROID_USER_HOME="$pwd\build\android-home"
+if(Test-Path google-services.json){
+    $config=Get-Content -Raw google-services.json | ConvertFrom-Json
+    if('leaf.lens' -notin $config.client.client_info.android_client_info.package_name -and 'garden.leaflens' -notin $config.client.client_info.android_client_info.package_name){throw "Register garden.leaflens in Firebase and download its Android configuration."}
+}elseif(!$AllowUnconfigured){throw "Missing google-services.json. Use -AllowUnconfigured only for local tests."}
+if(!(Test-Path local.jks)){
+    keytool -genkeypair -alias debug -keystore local.jks -storepass android -keypass android -keyalg RSA -validity 10000 -dname CN=LeafLensDebug
+    if($LASTEXITCODE){throw 'Signing key generation failed'}
 }
-New-Item -ItemType Directory -Force build/classes | Out-Null
-Invoke-BuildStep "$b\aapt2.exe" compile --dir res -o build/res.zip
-Invoke-BuildStep "$b\aapt2.exe" link -I $jar --manifest AndroidManifest.xml --min-sdk-version 28 --target-sdk-version 36 -A assets -0 onnx --version-code 7 --version-name 1.6 --java build -o build/base.apk build/res.zip
-Invoke-BuildStep javac -encoding UTF-8 --release 11 -classpath "$jar;libs/*" -d build/classes build/garden/leaflens/R.java (Get-ChildItem src/*.java).FullName
-Invoke-BuildStep jar cf build/classes.jar -C build/classes .
-Invoke-BuildStep "$b\d8.bat" --lib $jar --min-api 28 --output build build/classes.jar libs/tensorflow-lite.jar libs/tensorflow-lite-api.jar libs/ort.jar
-Invoke-BuildStep jar uf build/base.apk -C build classes.dex -C libs lib
-Invoke-BuildStep "$b\zipalign.exe" -f 4 build/base.apk build/aligned.apk
-if (!(Test-Path local.jks)) {
-    Invoke-BuildStep keytool -genkeypair -alias debug -keystore local.jks -storepass android -keypass android -keyalg RSA -validity 10000 -dname CN=LeafLensDebug
-}
-Invoke-BuildStep "$b\apksigner.bat" sign --ks local.jks --ks-pass pass:android --out LeafLens.apk build/aligned.apk
-Invoke-BuildStep "$b\apksigner.bat" verify --verbose LeafLens.apk
+$launcher="$unity\Tools\gradle\lib\gradle-launcher-9.1.0.jar"
+$checkFlag="-PemulatorCheck=$($EmulatorCheck.IsPresent.ToString().ToLowerInvariant())"
+if(Test-Path $launcher){java -classpath $launcher org.gradle.launcher.GradleMain assembleDebug $checkFlag --console plain}
+else{gradle assembleDebug $checkFlag --console plain}
+if($LASTEXITCODE){throw 'Gradle failed'}
+$apk=(Get-ChildItem build/outputs/apk/debug/*.apk | Select-Object -First 1).FullName
+& "$env:ANDROID_HOME\build-tools\36.0.0\apksigner.bat" verify $apk
+if($LASTEXITCODE){throw 'APK verification failed'}
+if($EmulatorCheck){Write-Host "Emulator only. Do not distribute $apk"}
+elseif(Test-Path google-services.json){Copy-Item $apk LeafLens.apk -Force}
+else{Copy-Item $apk build/LeafLens-local.apk -Force}

@@ -15,11 +15,42 @@ public class Check extends Instrumentation {
     public void onStart(){
         Bundle result=new Bundle();
         try{
+            if(mode.equals("prepare")){
+                String example="{\"decision\":\"possible\",\"species\":\"Mangifera indica\",\"common\":\"Mango\",\"en\":\"Mango\",\"ta\":\"மா\",\"te\":\"మామిడి\",\"hi\":\"आम\"}";
+                if(!Gemini.parse(example)[0].equals("Mangifera indica"))throw new AssertionError();
+                try{Gemini.parse("{\"decision\":\"retry\"}");throw new AssertionError();}catch(IllegalArgumentException expected){}
+                try{Gemini.parse(example.replace("Mangifera indica","Anacardiaceae"));throw new AssertionError();}catch(IllegalArgumentException expected){}
+                try{Gemini.parse(example.replace("மா","Mango"));throw new AssertionError();}catch(IOException expected){}
+                log("Fixture parsing passed including retry, family and script checks");
+            }
             if(mode.equals("speech")||mode.equals("all"))speech();
             if(!mode.equals("speech")){
                 for(String file:getContext().getAssets().list("")){ if(!file.endsWith(".jpg")||(!only.isEmpty()&&!file.matches(only)))continue;
                     try(InputStream in=getContext().getAssets().open(file)){
                         Bitmap photo=BitmapFactory.decodeStream(in);
+                        if(mode.equals("gemini")||mode.equals("prepare")){
+                            if(photo==null)throw new AssertionError(file);
+                            if(mode.equals("prepare")){
+                                if(Gemini.preview(photo)==null)throw new AssertionError(file);
+                                log(file+" = Gemini request prepared locally");
+                                if(file.equals("private.jpg"))log("Indoor vine = "+House.identify(getTargetContext().getAssets(),photo,true)[0]);
+                                else log(file+" phone = "+AI.identify(getTargetContext().getAssets(),photo)[0]);
+                            }else{
+                                if(!Gemini.ready(getTargetContext()))throw new AssertionError("Firebase configuration missing");
+                                try{
+                                    Online.Result r=Gemini.identify(getTargetContext().getAssets(),photo);
+                                    log(file+" = "+r.values[0]+" | "+r.source);
+                                }catch(IllegalArgumentException retry){log(file+" = retry");}
+                                catch(Exception failure){
+                                    Throwable reason=failure.getCause()==null?failure:failure.getCause();
+                                    String msg=String.valueOf(reason.getMessage()).replaceAll("AIza[\\w-]+|[A-Za-z0-9_-]{30,}|[0-9]{8,}","[redacted]");
+                                    log(file+" = "+reason.getClass().getSimpleName()+" "+msg.substring(0,Math.min(450,msg.length())));
+                                }
+                                Thread.sleep(5000);
+                            }
+                            continue;
+                        }
+                        if(file.equals("private.jpg"))continue;
                         if(file.startsWith("vine-")){
                             if(mode.equals("vines")||mode.equals("online")){
                                 String[] vine=House.identify(getTargetContext().getAssets(),photo,true);
@@ -42,7 +73,7 @@ public class Check extends Instrumentation {
                     }catch(IllegalArgumentException e){log(file+" = retry");}
                 }
             }
-            for(String code:new String[]{"en","ta","te","hi"}){
+            if(!mode.equals("prepare")&&!mode.equals("gemini"))for(String code:new String[]{"en","ta","te","hi"}){
                 try{log("Online "+code+" "+AI.article("Mangifera indica",code)[0]);}catch(Exception e){log("Network "+code+" "+e);}
                 Thread.sleep(1200);
             } result.putString("status","completed");
@@ -83,4 +114,3 @@ public class Check extends Instrumentation {
         }
     }
 }
-
